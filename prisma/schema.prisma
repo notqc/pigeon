@@ -1,0 +1,38 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Registered apps waiting for webhooks (e.g., Delivery App)
+model Endpoint {
+  id         String     @id @default(uuid())
+  url        String     // e.g., https://webhook.site/...
+  createdAt  DateTime   @default(now())
+  deliveries Delivery[]
+}
+
+// 2. Incoming events sent to Pigeon (e.g., order.created from Zomato)
+model Event {
+  id         String     @id @default(uuid())
+  type       String     // e.g., "order.created"
+  payload    Json       // the actual JSON data
+  createdAt  DateTime   @default(now())
+  deliveries Delivery[]
+}
+
+// 3. Logbook of every delivery attempt
+model Delivery {
+  id         String   @id @default(uuid())
+  eventId    String
+  endpointId String
+  status     String   // "SUCCESS" or "FAILED"
+  statusCode Int?     // e.g., 200, 500
+  createdAt  DateTime @default(now())
+
+  event    Event    @relation(fields: [eventId], references: [id])
+  endpoint Endpoint @relation(fields: [endpointId], references: [id])
+}
